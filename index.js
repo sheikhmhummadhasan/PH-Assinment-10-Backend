@@ -31,97 +31,152 @@ const run = async () => {
     const db = client.db("ph_assinment_10");
     const usersColl = db.collection("user");
     const ticketsColl = db.collection("tickets");
+    const sessionColl = db.collection("session");
 
+    const verifyToken = async (req, res, next) => {
+      try {
+        const authHeader = req?.headers?.authorization;
+
+        if (!authHeader) {
+          return res.status(401).send({ message: "Unauthorized access" });
+        }
+
+        const token = authHeader.split(" ")[1];
+
+        if (!token) {
+          return res.status(401).send({ message: "Unauthorized token" });
+        }
+
+        const session = await sessionColl.findOne({ token: token });
+
+        if (session) {
+          next();
+        } else {
+          return res.status(401).send({ message: "Unauthorized user" });
+        }
+      } catch (error) {
+        return res.status(500).send({ message: "Internal server error" });
+      }
+    };
 
     // get users
-    app.get('/users', async(req, res) => {
+    app.get("/users", async (req, res) => {
       const data = await usersColl.find().toArray();
       res.send(data);
-    })
+    });
     // get users by id
-    app.get('/users/:id', async(req, res) => {
-      const {id} = req.params;
+    app.get("/users/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
       const query = {
-        _id: new ObjectId(id)
-      }
+        _id: new ObjectId(id),
+      };
       const data = await usersColl.findOne(query);
       res.send(data);
-    })
+    });
     // user approve
-    app.patch("/users/:id", async (req, res) => {
-      const {id} = req.params;
-      const {status} = req.body;
+    app.patch("/users/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const { status } = req.body;
       const quiry = await usersColl.findOne({
-        _id: new ObjectId(id)
-      })
+        _id: new ObjectId(id),
+      });
       const moire = {
-        $set:{
+        $set: {
           status: status,
           approvedAt: new Date(),
-        }
+        },
       };
       const data = await usersColl.updateOne(quiry, moire);
-      res.send(data)
+      res.send(data);
     });
     // user delete
-    app.delete("/users/:id", async (req, res) => {
-      const {id} = req.params;
+    app.delete("/users/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
       const data = await usersColl.deleteOne({
-        _id: new ObjectId(id)
+        _id: new ObjectId(id),
       });
-      res.send(data)
+      res.send(data);
     });
 
-
-    // approve tickets
-    app.patch('/tickets/:id', async(req, res) => {
-      const {id} = req.params;
-      const status = req.body;
+    // advetsment ticket true
+    app.patch("/tickets_advTrue/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const {isAdvertised} = req.body;
       const query = {
-        _id: new ObjectId(id)
+        _id: new ObjectId(id),
       };
       const moire = {
-        $set:{
-          status: status,
-          approvedAt: new Date(),
-        }
+        $set: {
+          isAdvertised: isAdvertised,
+          advAt: new Date(),
+        },
       };
-      const data = await ticketsColl.updateOne(query, moire)
-      res.send(data)
-    })
-    
-    // reject tickets
-    app.patch('/tickets_reject/:id', async(req, res) => {
-      const {id} = req.params;
+      const data = await ticketsColl.updateOne(query, moire);
+      res.send(data);
+    });
+    // advetsment ticket false
+    app.patch("/tickets_advFalse/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const {isAdvertised} = req.body;
+      const query = {
+        _id: new ObjectId(id),
+      };
+      const moire = {
+        $set: {
+          isAdvertised: isAdvertised,
+          advAt: new Date(),
+        },
+      };
+      const data = await ticketsColl.updateOne(query, moire);
+      res.send(data);
+    });
+    // approve tickets
+    app.patch("/tickets/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
       const {status} = req.body;
       const query = {
-        _id: new ObjectId(id)
+        _id: new ObjectId(id),
       };
       const moire = {
-        $set:{
+        $set: {
+          status: status,
+          approvedAt: new Date(),
+        },
+      };
+      const data = await ticketsColl.updateOne(query, moire);
+      res.send(data);
+    });
+    // reject tickets
+    app.patch("/tickets_reject/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const { status } = req.body;
+      const query = {
+        _id: new ObjectId(id),
+      };
+      const moire = {
+        $set: {
           status: status,
           rejectedAt: new Date(),
-        }
+        },
       };
-      const data = await ticketsColl.updateOne(query, moire)
-      res.send(data)
-    })
-
+      const data = await ticketsColl.updateOne(query, moire);
+      res.send(data);
+    });
     // delete ticket
-    app.delete('/tickets/:id', async (req, res) => {
-      const {id} = req.params;
+    app.delete("/tickets/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
       const data = await ticketsColl.deleteOne({
         _id: new ObjectId(id),
       });
       res.send(data);
-    })
-    // get ticket 
+    });
+    // get ticket
     app.get("/tickets", async (req, res) => {
       const data = await ticketsColl.find().toArray();
       res.send(data);
     });
     // get ticket by id
-    app.get("/tickets/:id", async (req, res) => {
+    app.get("/tickets/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
       const data = await ticketsColl.findOne({
         _id: new ObjectId(id),
