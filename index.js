@@ -32,6 +32,7 @@ const run = async () => {
     const usersColl = db.collection("user");
     const ticketsColl = db.collection("tickets");
     const sessionColl = db.collection("session");
+    const BookTicketColl = db.collection("bookTicket")
 
     const verifyToken = async (req, res, next) => {
       try {
@@ -58,6 +59,42 @@ const run = async () => {
         return res.status(500).send({ message: "Internal server error" });
       }
     };
+
+    // Booking ticket
+    app.get('/bookticket', async(req, res) => {
+      const data = await BookTicketColl.find().toArray();
+      res.send(data)
+    });
+    // Booking ticket get by user id
+    app.get('/bookticket/:userData', async(req, res) =>{
+      const {userData} = req.params;
+      const data = await BookTicketColl.find({
+        userData : userData
+      }).toArray();
+      res.send(data)
+    })
+    // booking ticket post method
+    app.post('/bookticket', async(req, res) => {
+      const body = req.body;
+      const data = await BookTicketColl.insertOne(body);
+      res.send(data)
+    })
+    // cancel booking 
+    app.patch('/boockticket/:id', async(req, res) =>{
+      const {id} = req.params;
+      const {bookingStatus} = req.body;
+      const query ={
+        _id: new ObjectId(id)
+      };
+      const moire = {
+        $set:{
+          bookingStatus : bookingStatus,
+          bookCancelAT : new Date(),
+        }
+      };
+      const data = await BookTicketColl.updateOne(query, moire);
+      res.send(data)
+    })
 
     // get users
     app.get("/users", async (req, res) => {
@@ -183,6 +220,8 @@ const run = async () => {
       });
       res.send(data);
     });
+
+
   } finally {
     // await client.close()
   }
