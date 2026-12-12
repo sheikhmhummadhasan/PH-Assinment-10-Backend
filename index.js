@@ -32,7 +32,7 @@ const run = async () => {
     const usersColl = db.collection("user");
     const ticketsColl = db.collection("tickets");
     const sessionColl = db.collection("session");
-    const BookTicketColl = db.collection("bookTicket")
+    const BookTicketColl = db.collection("bookTicket");
 
     const verifyToken = async (req, res, next) => {
       try {
@@ -61,40 +61,40 @@ const run = async () => {
     };
 
     // Booking ticket
-    app.get('/bookticket', async(req, res) => {
+    app.get("/bookticket", verifyToken, async (req, res) => {
       const data = await BookTicketColl.find().toArray();
-      res.send(data)
+      res.send(data);
     });
     // Booking ticket get by user id
-    app.get('/bookticket/:userData', async(req, res) =>{
-      const {userData} = req.params;
+    app.get("/bookticket/:userData", verifyToken, async (req, res) => {
+      const { userData } = req.params;
       const data = await BookTicketColl.find({
-        userData : userData
+        userData: userData,
       }).toArray();
-      res.send(data)
-    })
+      res.send(data);
+    });
     // booking ticket post method
-    app.post('/bookticket', async(req, res) => {
+    app.post("/bookticket", verifyToken, async (req, res) => {
       const body = req.body;
       const data = await BookTicketColl.insertOne(body);
-      res.send(data)
-    })
-    // cancel booking 
-    app.patch('/boockticket/:id', async(req, res) =>{
-      const {id} = req.params;
-      const {bookingStatus} = req.body;
-      const query ={
-        _id: new ObjectId(id)
+      res.send(data);
+    });
+    // cancel booking
+    app.patch("/boockticket/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const { bookingStatus } = req.body;
+      const query = {
+        _id: new ObjectId(id),
       };
       const moire = {
-        $set:{
-          bookingStatus : bookingStatus,
-          bookCancelAT : new Date(),
-        }
+        $set: {
+          bookingStatus: bookingStatus,
+          bookCancelAT: new Date(),
+        },
       };
       const data = await BookTicketColl.updateOne(query, moire);
-      res.send(data)
-    })
+      res.send(data);
+    });
 
     // get users
     app.get("/users", async (req, res) => {
@@ -138,7 +138,7 @@ const run = async () => {
     // advetsment ticket true
     app.patch("/tickets_advTrue/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
-      const {isAdvertised} = req.body;
+      const { isAdvertised } = req.body;
       const query = {
         _id: new ObjectId(id),
       };
@@ -154,7 +154,7 @@ const run = async () => {
     // advetsment ticket false
     app.patch("/tickets_advFalse/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
-      const {isAdvertised} = req.body;
+      const { isAdvertised } = req.body;
       const query = {
         _id: new ObjectId(id),
       };
@@ -170,7 +170,7 @@ const run = async () => {
     // approve tickets
     app.patch("/tickets/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
-      const {status} = req.body;
+      const { status } = req.body;
       const query = {
         _id: new ObjectId(id),
       };
@@ -183,6 +183,7 @@ const run = async () => {
       const data = await ticketsColl.updateOne(query, moire);
       res.send(data);
     });
+
     // reject tickets
     app.patch("/tickets_reject/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
@@ -220,8 +221,75 @@ const run = async () => {
       });
       res.send(data);
     });
+    // post tickets as vandor
+    app.post("/tickets", verifyToken, async (req, res) => {
+      const body = req.body;
+      const data = await ticketsColl.insertOne(body);
+      res.send(data);
+    });
+    // cancel ticktes
+    app.patch("/tickets/:userId", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const { isAvalabel } = req.body;
+      const query = {
+        _id: new ObjectId(id),
+      };
+      const moire = {
+        $set: {
+          isAvalabel: isAvalabel,
+          isAvalabelAT: new Date(),
+        },
+      };
+      const data = await ticketsColl.updateOne(query, moire);
+      res.send(data);
+    });
+    // avablebel ticket
+    app.patch("/tickets_avalibel/:userId", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const { isAvalabel } = req.body;
+      const query = {
+        _id: new ObjectId(id),
+      };
+      const moire = {
+        $set: {
+          isAvalabel: isAvalabel,
+          isAvalabelAT: new Date(),
+        },
+      };
+      const data = await ticketsColl.updateOne(query, moire);
+      res.send(data);
+    });
+    // get tickets by user id
+    app.get("/tickets_by_userId/:userId", verifyToken, async (req, res) => {
+      const { userId } = req.params;
+      const data = await ticketsColl
+        .find({
+          createdBY: userId,
+        })
+        .toArray();
+      res.send(data);
+    });
 
+    // get my ticket who has been booked
+    app.get("/mybookings/:userId",  async (req, res) => {
+      const { userId } = req.params;
+      const tickets = await ticketsColl
+        .find({
+          createdBy: userId,
+        })
+        .toArray();
 
+      const ticketIds = tickets.map((ticket) => ticket._id.toString());
+
+      const bookings = await BookTicketColl
+        .find({
+          ticketId: { $in: ticketIds },
+          payment_status: "paid",
+        })
+        .toArray();
+
+      res.send(bookings);
+    });
   } finally {
     // await client.close()
   }
