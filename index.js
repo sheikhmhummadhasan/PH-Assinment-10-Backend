@@ -110,6 +110,16 @@ const run = async () => {
       const data = await usersColl.findOne(query);
       res.send(data);
     });
+    // get users by thoes role
+    app.get("/users_role/:role", verifyToken, async (req, res) => {
+      const { role } = req.params;
+      const data = await usersColl
+        .find({
+          role: role,
+        })
+        .toArray();
+      res.send(data);
+    });
     // user approve
     app.patch("/users/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
@@ -151,6 +161,15 @@ const run = async () => {
       const data = await ticketsColl.updateOne(query, moire);
       res.send(data);
     });
+    // get advetisment tickets true
+    app.get("/adv_true", verifyToken, async (req, res) => {
+      const data = await ticketsColl
+        .find({
+          isAdvertised: true,
+        })
+        .toArray();
+      res.send(data);
+    });
     // advetsment ticket false
     app.patch("/tickets_advFalse/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
@@ -182,6 +201,22 @@ const run = async () => {
       };
       const data = await ticketsColl.updateOne(query, moire);
       res.send(data);
+    });
+    // seating position update
+    app.patch("/tickets_seatUpdate/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const { quantity } = req.body;
+
+      const result = await ticketsColl.updateOne(
+        { _id: new ObjectId(id) },
+        {
+          $set: {
+            quantity: quantity,
+          },
+        },
+      );
+
+      res.send(result);
     });
 
     // reject tickets
@@ -271,7 +306,7 @@ const run = async () => {
     });
 
     // get my ticket who has been booked
-    app.get("/mybookings/:userId",  async (req, res) => {
+    app.get("/mybookings/:userId", async (req, res) => {
       const { userId } = req.params;
       const tickets = await ticketsColl
         .find({
@@ -281,12 +316,10 @@ const run = async () => {
 
       const ticketIds = tickets.map((ticket) => ticket._id.toString());
 
-      const bookings = await BookTicketColl
-        .find({
-          ticketId: { $in: ticketIds },
-          payment_status: "paid",
-        })
-        .toArray();
+      const bookings = await BookTicketColl.find({
+        ticketId: { $in: ticketIds },
+        payment_status: "paid",
+      }).toArray();
 
       res.send(bookings);
     });
